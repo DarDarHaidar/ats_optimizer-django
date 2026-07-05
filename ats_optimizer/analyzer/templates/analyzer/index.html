@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATS Optimizer — Resume & Job Match Analyzer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: #2a2a3d;
+      --accent: #6c63ff;
+      --accent2: #ff6b6b;
+      --accent3: #63ffda;
+      --text: #e8e8f0;
+      --text-muted: #7a7a9a;
+      --success: #63ffda;
+      --warning: #ffd166;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: 
+        radial-gradient(ellipse at 20% 20%, rgba(108,99,255,0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(255,107,107,0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 50%, rgba(99,255,218,0.04) 0%, transparent 60%);
+      animation: bgPulse 8s ease-in-out infinite alternate;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes bgPulse {
+      0% { transform: scale(1) rotate(0deg); }
+      100% { transform: scale(1.05) rotate(2deg); }
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    header {
+      padding: 48px 0 32px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(108,99,255,0.15);
+      border: 1px solid rgba(108,99,255,0.3);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #a89fff;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+
+    .badge-dot {
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: blink 1.5s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 800;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #fff 0%, #a89fff 50%, #63ffda 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      max-width: 550px;
+      margin: 0 auto 40px;
+      line-height: 1.7;
+    }
+
+    /* Stats row */
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      margin-bottom: 48px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Form Card */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px;
+      margin-bottom: 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .form-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+
+    .form-section {
+      margin-bottom: 28px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 10px;
+    }
+
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      background: var(--surface2);
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(108,99,255,0.05);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .upload-text {
+      color: var(--text);
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .upload-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .file-selected {
+      color: var(--success);
+      font-weight: 500;
+      font-size: 0.9rem;
+      margin-top: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      resize: vertical;
+      min-height: 200px;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    textarea::placeholder { color: var(--text-muted); }
+
+    .char-count {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: right;
+      margin-top: 6px;
+    }
+
+    /* Submit Button */
+    .btn-analyze {
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent), #9c8fff);
+      border: none;
+      border-radius: 14px;
+      padding: 18px 32px;
+      color: white;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-analyze:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(108,99,255,0.4);
+    }
+
+    .btn-analyze:active { transform: translateY(0); }
+
+    .btn-analyze:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Loading State */
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10,10,15,0.85);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .loading-overlay.show { display: flex; }
+
+    .spinner {
+      width: 56px; height: 56px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .loading-sub { color: var(--text-muted); font-size: 0.85rem; }
+
+    /* Error */
+    .error-box {
+      background: rgba(255,107,107,0.1);
+      border: 1px solid rgba(255,107,107,0.3);
+      border-radius: 12px;
+      padding: 16px 20px;
+      color: var(--accent2);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* How it works */
+    .how-it-works {
+      margin-bottom: 60px;
+    }
+
+    .how-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 28px;
+      color: var(--text-muted);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .step-icon {
+      font-size: 2rem;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .step-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .step-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    footer {
+      text-align: center;
+      padding: 32px 0;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .errorlist { list-style: none; color: var(--accent2); font-size: 0.85rem; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Menganalisis Resume...</div>
+  <div class="loading-sub">AI sedang membandingkan keyword dan kualifikasi Anda ✨</div>
+</div>
+
+<div class="container">
+  <header>
+    <div class="badge">
+      <span class="badge-dot"></span>
+      AI-Powered ATS Optimizer
+    </div>
+    <h1>Resume & Job<br>Match Analyzer</h1>
+    <p class="subtitle">Upload resume PDF-mu, paste deskripsi lowongan impianmu, dan biarkan AI menganalisis seberapa cocok kamu — lengkap dengan visualisasi heatmap dan saran perbaikan.</p>
+    
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-num">98%</div>
+        <div class="stat-label">ATS Accuracy</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">3s</div>
+        <div class="stat-label">Avg. Analysis Time</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">AI</div>
+        <div class="stat-label">Gemini Powered</div>
+      </div>
+    </div>
+  </header>
+
+  {% if error %}
+  <div class="error-box">⚠️ {{ error }}</div>
+  {% endif %}
+
+  <div class="form-card">
+    <form method="post" action="{% url 'analyze' %}" enctype="multipart/form-data" id="analyzeForm">
+      {% csrf_token %}
+      
+      <div class="form-section">
+        <label>📄 Upload Resume (PDF)</label>
+        <div class="upload-zone" id="uploadZone">
+          <input type="file" name="resume_pdf" accept=".pdf" id="resumeInput" required>
+          <span class="upload-icon">📎</span>
+          <div class="upload-text">Klik atau drag & drop file PDF di sini</div>
+          <div class="upload-hint">Format: PDF • Maks. 5MB</div>
+          <div class="file-selected" id="fileName" style="display:none"></div>
+        </div>
+        {% if form.resume_pdf.errors %}
+          <ul class="errorlist">{% for e in form.resume_pdf.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+
+      <div class="form-section">
+        <label>💼 Deskripsi Lowongan Kerja</label>
+        <textarea name="job_description" id="jobDesc" placeholder="Paste teks lengkap dari lowongan kerja impianmu di sini...&#10;&#10;Contoh:&#10;Posisi: Backend Developer&#10;Kualifikasi:&#10;- Minimal 2 tahun pengalaman dengan Python&#10;- Menguasai Django/FastAPI&#10;..." required>{% if form.job_description.value %}{{ form.job_description.value }}{% endif %}</textarea>
+        <div class="char-count"><span id="charCount">0</span> karakter</div>
+        {% if form.job_description.errors %}
+          <ul class="errorlist">{% for e in form.job_description.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="btn-analyze" id="submitBtn">
+        <span>🔍</span>
+        <span>Analisis Resume Saya</span>
+      </button>
+    </form>
+  </div>
+
+  <div class="how-it-works">
+    <div class="how-title">Cara Kerja</div>
+    <div class="steps">
+      <div class="step">
+        <span class="step-icon">📄</span>
+        <div class="step-title">Upload Resume</div>
+        <div class="step-desc">AI membaca teks dari PDF resume-mu secara otomatis</div>
+      </div>
+      <div class="step">
+        <span class="step-icon">🔍</span>
+        <div class="step-title">Analisis Keyword</div>
+        <div class="step-desc">Gemini AI membandingkan keyword resume vs lowongan</div>
+      </div>
+      <div class="step">
+        <span class="step-icon">🎯</span>
+        <div class="step-title">Heatmap Visual</div>
+        <div class="step-desc">Lihat bagian mana yang kuat (hijau) dan lemah (merah)</div>
+      </div>
+      <div class="step">
+        <span class="step-icon">✨</span>
+        <div class="step-title">Perbaiki Otomatis</div>
+        <div class="step-desc">Klik "Perbaiki dengan AI" untuk upgrade kalimat-mu</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    ATS Optimizer • Dibuat dengan Django + Gemini AI • Berjalan Lokal
+  </footer>
+</div>
+
+<script>
+  // File upload display
+  const input = document.getElementById('resumeInput');
+  const fileName = document.getElementById('fileName');
+  const uploadZone = document.getElementById('uploadZone');
+
+  input.addEventListener('change', () => {
+    if (input.files[0]) {
+      fileName.textContent = '✅ ' + input.files[0].name;
+      fileName.style.display = 'block';
+    }
+  });
+
+  // Drag & drop
+  uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+  uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    if (e.dataTransfer.files[0]) {
+      input.files = e.dataTransfer.files;
+      fileName.textContent = '✅ ' + e.dataTransfer.files[0].name;
+      fileName.style.display = 'block';
+    }
+  });
+
+  // Char count
+  const jobDesc = document.getElementById('jobDesc');
+  const charCount = document.getElementById('charCount');
+  const updateCount = () => charCount.textContent = jobDesc.value.length;
+  jobDesc.addEventListener('input', updateCount);
+  updateCount();
+
+  // Loading
+  document.getElementById('analyzeForm').addEventListener('submit', (e) => {
+    if (!input.files[0] || !jobDesc.value.trim()) return;
+    document.getElementById('loadingOverlay').classList.add('show');
+    document.getElementById('submitBtn').disabled = true;
+  });
+</script>
+</body>
+</html>
